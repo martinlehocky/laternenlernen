@@ -192,7 +192,7 @@ i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-da
 .themen li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:40px}
 .themen li>:last-child{flex:none;display:flex;align-items:center;gap:4px;font-size:.95rem}
 .marke-sitzt{color:var(--gut);font-weight:600}.marke-ueben{font-weight:600}.marke-neu{color:var(--leise)}
-.themen .knopf{margin:10px 0 18px}
+.themen .knopf{margin:10px 20px 14px 0}.themen .textknopf{margin-bottom:12px}
 .warnung{padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--schlecht) 12%,var(--bg))}
 .rest{width:100%;max-width:420px;padding:16px 20px;border-radius:16px;background:#0f2a47;text-align:left}
 .rest h2{font-size:1.1rem}.rest ul{margin-top:8px;display:grid;gap:6px}
@@ -201,8 +201,10 @@ i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-da
 /* Lernbühne */
 .buehne{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;width:100%}
 .buehne>*{width:100%;max-width:680px;margin-inline:auto;padding-inline:20px}
-.oben{display:flex;align-items:center;gap:12px;padding-block:10px}
-.rund{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px;border-radius:50%;flex:none}
+.oben{display:flex;align-items:center;gap:8px;min-height:64px;padding-block:10px}
+.rund{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:50%;flex:none;color:var(--ink)}
+.rund:active{background:var(--flaeche)}
+.oben .rund:first-child{margin-left:-10px}.oben .rund:last-child{margin:0 -10px 0 -8px}
 .balken{flex:1;height:10px;border-radius:5px;background:var(--flaeche);overflow:hidden}
 .balken i{display:block;height:100%;border-radius:5px;background:var(--k)}
 .mitte{flex:1;display:flex;flex-direction:column;gap:16px;padding-block:14px 24px}
@@ -211,7 +213,7 @@ i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-da
 /* Sanfter Verlauf statt harter Kante: zeigt, dass es darunter weitergeht */
 .fuss::before{content:"";position:absolute;inset:-24px 0 100%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .schluss .fuss::before{display:none}
-.fuss .knopf{flex:1 1 130px}.fuss .schmal{flex:0 0 56px;padding:0}
+.fuss .knopf{flex:1 1 130px}
 .bild{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--k) 15%,var(--bg));color:var(--k);font:700 1.2rem Gabarito,sans-serif}
 .riesig{width:96px;height:96px;font-size:2.1rem}
 .merk{display:grid;gap:14px}
@@ -282,7 +284,16 @@ details p{max-width:65ch}.mehr{margin-top:12px}.mehr ul{display:grid;gap:8px;mar
 .zu{min-height:44px;padding:8px 14px;border:2px dashed var(--k);border-radius:10px;background:none;color:var(--k);font:600 1rem Atkinson,sans-serif}
 
 dialog{width:min(440px,calc(100% - 32px));padding:24px;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}
-dialog[open]{display:grid;gap:14px}dialog::backdrop{background:#0b1c2ecc}dialog .knopf{flex:1 1 130px}
+dialog[open]{display:grid;gap:14px}
+dialog.unten{width:100%;max-width:560px;margin-bottom:0;border-radius:24px 24px 0 0;max-height:88vh;overflow-y:auto;animation:hoch .25s ease-out}
+.teile{border-top:1px solid var(--linie)}.teile li{border-bottom:1px solid var(--linie)}
+.teile button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 4px;border:0;background:none;text-align:left;font-weight:600}
+.teile span{flex:1}.teile small{font-size:.95rem;font-weight:400;color:var(--leise)}.teile .i{color:var(--leise)}
+.teile [aria-current]{color:var(--ink);background:var(--flaeche);border-radius:10px;padding-inline:12px}
+dialog .textknopf{justify-self:start}
+#toast{position:fixed;z-index:30;left:50%;bottom:92px;max-width:calc(100% - 32px);width:max-content;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,12px);transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}
+#toast.da{opacity:1;visibility:visible;transform:translate(-50%,0)}
+dialog::backdrop{background:#0b1c2ecc}dialog .knopf{flex:1 1 130px}
 
 @media(min-width:640px){
  .innen{padding-inline:32px}.schnuere{margin-inline:-32px}

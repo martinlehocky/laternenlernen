@@ -227,19 +227,29 @@ function lektionOeffnen(id) {
 }
 function weiter(delta = 1) {
   const l = lauf();
-  l.i = Math.max(0, l.i + delta); L = {}; sichern(); rendern(true);
+  if (delta > 0) {
+    schritt().gesehen = true;
+    if (ansicht !== 'runde' && l.i === l.schritte.length - 1) { abschliessen(); return; }
+  }
+  gehZu(Math.max(0, l.i + delta));
+}
+function gehZu(i) {
+  const l = lauf(), s = l.schritte[l.i];
+  if (s && i < l.i && s.typ === 'frei') s.gespickt = true; // Nachgeschaut: zählt nicht mehr als frei gewusst
+  l.i = i; L = {}; sichern(); rendern(true);
 }
 /* Falsch beantwortet: Die Aufgabe kommt genau einmal wieder. */
 function nochmal(s) {
   if (s.wdh) return;
   const l = lauf(), a = l.schritte, neu = { ...s, wdh: true };
+  delete neu.wahl; delete neu.note; delete neu.gesehen;
   if (neu.opt) neu.opt = mische(neu.opt);
   const ende = ansicht === 'runde' ? Math.min(l.i + 4, a.length)
     : s.typ === 'selbst' ? a.length : a.findIndex(x => x.typ === 'frei' || x.typ === 'selbst');
   a.splice(ende < 0 ? a.length : ende, 0, neu);
 }
 const balken = (teil, name) => `<div class="balken" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(teil * 100)}"><i style="width:${teil * 100}%"></i></div>`;
-const buehne = (klasse, teil, inhalt, fuss, zu = 'start') => `<div class="buehne ${klasse}"><div class="oben"><a class="rund" href="#${zu}" ${zu === 'probe' ? 'data-a="probe-zu"' : ''} aria-label="Schließen">${icon('close-line')}</a>${balken(teil, 'Fortschritt')}</div><div class="mitte">${inhalt}</div><div class="fuss">${fuss}</div></div>`;
+const buehne = (klasse, teil, inhalt, fuss, zu = 'start', zurueck = '', teileKnopf = false) => `<div class="buehne ${klasse}"><div class="oben">${zurueck ? `<button type="button" class="rund" data-a="${zurueck}" aria-label="Zurück">${icon('arrow-left-line')}</button>` : ''}${balken(teil, 'Fortschritt')}${teileKnopf ? `<button type="button" class="rund" data-a="teile" aria-label="Teile der Lektion" aria-haspopup="dialog">${icon('list-check-2')}</button>` : ''}<a class="rund" href="#${zu}" ${zu === 'probe' ? 'data-a="probe-zu"' : ''} aria-label="Schließen">${icon('close-line')}</a></div><div class="mitte">${inhalt}</div><div class="fuss">${fuss}</div></div>`;
 const knopf = (a, text, kl = '') => `<button type="button" class="knopf ${kl}" data-a="${a}">${text}</button>`;
 const titel = t => `<h1 data-fokus tabindex="-1">${t}</h1>`;
 const merkliste = (t) => `<ol class="merk ${t.merk.weg ? 'weg' : ''}">${t.punkte.map((p, i) => `<li><span class="bild">${t.teddy ? i + 1 : icon(p.icon + '-fill')}</span><span><em>${esc(p.bild)}</em><strong>${esc(p.kw)}</strong></span></li>`).join('')}</ol>`;
@@ -250,6 +260,9 @@ function lektion() {
   const liste = !!s.p && s.p.startsWith('liste-');
   const t = liste ? thema(s.p.slice(6)) : runde ? punkt(s.p).t : thema(l.id), kl = 'k-' + t.kapitel;
   const q = s.p && !liste ? punkt(s.p).p : null, teil = l.i / l.schritte.length;
+  // Schon beantwortet (nach „Zurück“ oder Neuladen): Antwort wieder zeigen, nicht neu abfragen
+  if (s.wahl) L.wahl = s.wahl;
+  if ('note' in s) L.auf = true;
   let inhalt, fuss = '';
   if (s.typ === 'merk') {
     inhalt = `${titel(esc(t.merk.titel))}<p class="gross">${esc(t.merk.text)}</p>${t.teddy ? '' : `<div class="merkbild">${szene(t, null)}</div>`}<div class="${t.teddy ? 'mitteddy' : ''}">${t.teddy ? teddy() : ''}${merkliste(t)}</div><p class="klein">Die Merkbilder sind eine Lernhilfe. In der Klassenarbeit schreibst du nur die Stichworte und Erklärungen.</p>`;
@@ -259,7 +272,7 @@ function lektion() {
     inhalt = `${merkbild(t, q)}
     ${titel(esc(q.kw))}<p class="klein">${t.einzeln ? 'Satz' : 'Punkt'} ${nr} von ${t.punkte.length}${q.nr ? `, auf dem Blatt Nummer ${q.nr}` : ''}</p><p class="gross">${esc(q.einfach)}</p>
     <div class="blatt"><h2>So steht es auf dem Blatt</h2><p>${esc(q.voll)}</p></div>`;
-    fuss = `<button type="button" class="knopf leise schmal" data-a="zurueck" aria-label="Zurück">${icon('arrow-left-line')}</button>` + knopf('weiter', 'Weiter');
+    fuss = knopf('weiter', 'Weiter');
   } else if (s.typ === 'mc') {
     inhalt = s.art === 'bild'
       ? `${titel(t.einzeln ? 'Welcher Begriff gehört zu diesem Merkbild?' : 'Welcher Punkt gehört zu diesem Merkbild?')}${merkbild(t, q)}`
@@ -273,13 +286,13 @@ function lektion() {
     inhalt += rueckmeldung(r, r, q, s);
     fuss = L.wahl ? knopf('weiter', 'Weiter') : '';
   } else if (s.typ === 'paare') {
-    L.weg = L.weg || [];
+    L.weg = s.weg = s.weg || [];
     const sp = (seite, ids) => `<div>${ids.map(id => { const weg = L.weg.includes(id); return `<button type="button" class="option paar ${weg ? 'richtig' : ''}" data-a="paar" data-seite="${seite}" data-id="${id}" aria-pressed="${L[seite] === id}" ${weg ? 'disabled' : ''}>${esc(seite === 'l' ? punkt(id).p.kw : gross(punkt(id).p.kurz))}</button>`; }).join('')}</div>`;
     inhalt = `${titel('Was gehört zusammen?')}<p class="klein">Tipp links ein Stichwort an und dann rechts die passende Erklärung.</p><div class="paare">${sp('l', s.links)}${sp('r', s.rechts)}</div><p class="meldung" role="status">${L.text || ''}</p>`;
     fuss = L.weg.length === s.links.length ? knopf('weiter', 'Weiter') : '';
   } else if (s.typ === 'frei') {
     const voll = s.da.length + s.hilfe.length === t.punkte.length;
-    inhalt = `${titel(esc(t.frage))}<p class="klein">${voll ? `${s.da.length} von ${t.punkte.length} ohne Aufdecken gewusst.` : 'Tipp die Stichworte aus dem Kopf ein. Reihenfolge und kleine Tippfehler sind egal.'}</p>
+    inhalt = `${titel(esc(t.frage))}<p class="klein">${voll ? `${s.da.length} von ${t.punkte.length} ohne Aufdecken gewusst.` : s.gespickt ? 'Du hast nachgeschaut. Darum kommen diese Punkte beim Üben noch einmal dran.' : 'Tipp die Stichworte aus dem Kopf ein. Reihenfolge und kleine Tippfehler sind egal.'}</p>
     ${voll ? '' : `<div class="eingabe"><label class="nurvor" for="frei">Stichwort</label><input id="frei" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Stichwort"><button type="button" class="knopf" data-a="pruefen">Prüfen</button></div>`}
     <p class="meldung" role="status">${L.text || ''}</p>
     <ol class="tafel">${t.punkte.map(p => {
@@ -295,17 +308,53 @@ function lektion() {
       : t.einzeln ? `<div class="blatt"><p class="gross">${esc(q.voll)}</p></div>`
       : `<div class="blatt"><h2>${esc(q.kw)}</h2><p>${esc(q.einfach)}</p><p class="klein">${esc(q.voll)}</p></div>`;
     inhalt = `${runde ? `<p class="klein">${esc(t.name)}</p>` : ''}${bild}${titel(liste ? esc(t.frage) : t.einzeln ? esc(q.frage) : 'Welcher Punkt ist das? Erklär ihn kurz.')}${L.auf ? antwort : '<p class="klein">Sag die Antwort laut oder in Gedanken auf. Deck sie erst danach auf.</p>'}`;
-    fuss = L.auf ? knopf('selbst-nein', 'Noch nicht', 'leise') + knopf('selbst-ja', 'Gewusst') : knopf('aufdecken', 'Antwort zeigen');
+    if ('note' in s) inhalt += `<p class="meldung">Deine Antwort: ${s.note ? 'Gewusst' : 'Noch nicht'}</p>`;
+    fuss = 'note' in s ? knopf('weiter', 'Weiter') : L.auf ? knopf('selbst-nein', 'Noch nicht', 'leise') + knopf('selbst-ja', 'Gewusst') : knopf('aufdecken', 'Antwort zeigen');
   }
-  return buehne(kl, teil, inhalt, fuss, runde ? 'ueben' : 'start');
+  return buehne(kl, teil, inhalt, fuss, runde ? 'ueben' : 'start', l.i ? 'zurueck' : '', !runde);
 }
 const optionen = (liste, r) => `<div class="optionen">${liste.map(([id, text]) => {
   const kl = !L.wahl ? '' : id === r ? 'richtig' : id === L.wahl ? 'falsch' : 'blass';
   return `<button type="button" class="option ${kl}" data-a="wahl" data-id="${esc(id)}" ${L.wahl ? 'disabled' : ''}>${esc(text)}${kl === 'richtig' ? icon('check-line') : kl === 'falsch' ? icon('close-line') : ''}</button>`;
 }).join('')}</div>`;
-const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status">${teddykopf(L.wahl === r)}<div><strong>${L.wahl === r ? (serie > 2 ? `Richtig, ${serie} in Folge` : 'Richtig') : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div></div>`;
+const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status">${teddykopf(L.wahl === r)}<div><strong>${L.wahl === r ? (L.neu && serie > 2 ? `Richtig, ${serie} in Folge` : 'Richtig') : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh || !L.neu ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div></div>`;
 
 const offenListe = ids => ids.length ? `<div class="rest"><h2>Das übst du noch</h2><ul>${ids.map(id => `<li>${esc(punkt(id).p.kw)}</li>`).join('')}</ul></div>` : '';
+const TEILE = [['Merkbild', ['merk']], ['Punkte ansehen', ['karte']], ['Zuordnen', ['paare']], ['Fragen', ['mc', 'luecke']], ['Aus dem Kopf aufsagen', ['frei', 'selbst']]];
+const erledigt = s => s.gesehen || (s.typ === 'frei' && s.da.length + s.hilfe.length === thema(S.lektion.id).punkte.length);
+function zeigeTeile() {
+  const l = S.lektion, t = thema(l.id), jetzt = schritt().typ;
+  const zeilen = TEILE.map(([name, typen]) => {
+    const ids = l.schritte.map((s, i) => i).filter(i => typen.includes(l.schritte[i].typ));
+    if (!ids.length) return '';
+    const hier = typen.includes(jetzt), fertig = ids.every(i => erledigt(l.schritte[i]));
+    return `<li><button type="button" data-a="springe" data-i="${ids[0]}" ${hier ? 'aria-current="step"' : ''}><span>${name}</span><small>${hier ? 'Hier bist du' : fertig ? 'Erledigt' : ''}</small>${icon(fertig && !hier ? 'check-line' : 'arrow-right-s-line')}</button></li>`;
+  }).join('');
+  oeffne(`<h2 id="dialog-titel">${esc(t.name)}</h2><ul class="teile">${zeilen}</ul>
+    ${hatStand(t) ? `<button type="button" class="textknopf" data-a="laterne-frage" data-id="${t.id}">${icon('restart-line')}Laterne zurücksetzen</button>` : ''}
+    <button type="button" class="knopf leise" data-a="dialog-zu">Schließen</button>`, 'unten');
+}
+/* ---------- Dialog und Meldung ---------- */
+function oeffne(html, klasse = '') {
+  if (dialog.open) dialog.close();
+  dialog.className = klasse; dialog.innerHTML = html; dialog.showModal();
+}
+const rueckfrage = (titel, text, aktion, id = '') => oeffne(`<h2 id="dialog-titel">${titel}</h2><p>${text}</p><div class="reihe"><button type="button" class="knopf leise" data-a="dialog-zu">Behalten</button><button type="button" class="knopf gefahr" data-a="${aktion}" data-id="${id}">${aktion === 'loeschen' ? 'Löschen' : 'Zurücksetzen'}</button></div>`);
+let meldungUhr;
+function melde(text) {
+  const m = document.getElementById('toast');
+  m.textContent = text; m.classList.add('da');
+  clearTimeout(meldungUhr); meldungUhr = setTimeout(() => m.classList.remove('da'), 3200);
+}
+const hatStand = t => !!(S.fertig[t.id] || S.offen[t.id] || (S.lektion && S.lektion.id === t.id && S.lektion.i) || t.punkte.some(p => S.wissen[p.id]));
+function setzeZurueck(t) {
+  const ids = [...t.punkte.map(p => p.id), 'liste-' + t.id];
+  ids.forEach(id => { delete S.wissen[id]; delete S.karten[id]; });
+  delete S.fertig[t.id]; delete S.offen[t.id];
+  if (S.lektion && S.lektion.id === t.id) S.lektion = null;
+  if (S.training && S.training.ids.some(id => ids.includes(id))) S.training = null;
+  sichern();
+}
 function fertigseite(t) {
   const n = themen.find(x => !S.fertig[x.id]), ids = t.punkte.map(p => p.id), offen = ids.filter(id => stufe(id) !== 'sitzt');
   return `<div class="buehne nacht himmel schluss k-${t.kapitel}"><div class="mitte">${laterne(t, true, 'zuendet')}${titel('Die Laterne leuchtet')}<p>${offen.length ? `${ids.length - offen.length} von ${ids.length} aus „${esc(t.name)}“ sitzen schon.` : `Alles aus „${esc(t.name)}“ sitzt.`}</p>${offenListe(offen)}</div>
@@ -337,7 +386,7 @@ function uebenseite() {
   <div class="reihe">${weiterGeht ? '<a class="knopf" href="#runde">Runde fortsetzen</a>' : ''}${d.length ? knopf('runde-schwach', weiterGeht ? 'Neue Runde' : 'Schwache Punkte üben', weiterGeht ? 'leise' : '') : w ? `<a class="knopf" href="#thema-${w.id}">${esc(w.name)} lernen</a>` : '<a class="knopf" href="#probe">Zur Probearbeit</a>'}</div>
   <h2>Dein Stand</h2><div class="themen">${themen.map(t => `<details class="k-${t.kapitel}" data-t="${t.id}"><summary><span><strong>${weich(t.name)}</strong>${standText(t)}</span>${perlen(t)}${icon('arrow-right-s-line')}</summary>
     <ul>${t.punkte.map(p => `<li><span>${esc(p.kw)}</span><span class="marke-${stufe(p.id)}">${stufe(p.id) === 'sitzt' ? icon('check-line') : ''}${STUFEN[stufe(p.id)]}</span></li>`).join('')}</ul>
-    ${zaehle(t.punkte.map(p => p.id), 'neu') === t.punkte.length ? `<a class="knopf leise" href="#thema-${t.id}">Thema lernen</a>` : `<button type="button" class="knopf leise" data-a="runde" data-id="${t.id}">Dieses Thema üben</button>`}</details>`).join('')}</div>
+    ${zaehle(t.punkte.map(p => p.id), 'neu') === t.punkte.length ? `<a class="knopf leise" href="#thema-${t.id}">Thema lernen</a>` : `<button type="button" class="knopf leise" data-a="runde" data-id="${t.id}">Dieses Thema üben</button>`}${hatStand(t) ? `<button type="button" class="textknopf" data-a="laterne-frage" data-id="${t.id}">${icon('restart-line')}Laterne zurücksetzen</button>` : ''}</details>`).join('')}</div>
   <p class="klein">„Sitzt“ heißt: Du hast den Punkt ohne Hilfe gewusst. Nach einem Tag fragt die App kurz nach, danach immer seltener. Dein Stand wird auf diesem Gerät gespeichert.</p></div>`;
 }
 /* Unsichere Punkte zuerst wiedererkennen, fast sichere gleich frei abfragen */
@@ -381,14 +430,14 @@ function probeseite() {
   const n = x.q.length, t = thema(x.q[x.i]);
   if (x.phase === 'schreiben') {
     return buehne('k-' + t.kapitel, x.i / n, `<p class="klein">Frage ${x.i + 1} von ${n}</p>${titel(esc(t.frage))}<label class="nurvor" for="text">Deine Antwort</label><textarea id="text" rows="9" placeholder="Stichworte oder ganze Sätze">${esc(x.a[t.id] || '')}</textarea>`,
-      (x.i ? `<button type="button" class="knopf leise schmal" data-a="probe-zurueck" aria-label="Zurück">${icon('arrow-left-line')}</button>` : '') + knopf('probe-weiter', x.i === n - 1 ? 'Abgeben und vergleichen' : 'Nächste Frage'), 'probe');
+      knopf('probe-weiter', x.i === n - 1 ? 'Abgeben und vergleichen' : 'Nächste Frage'), 'probe', x.i ? 'probe-zurueck' : '');
   }
   if (x.phase === 'pruefen') {
     return buehne('k-' + t.kapitel, x.i / n, `<p class="klein">Vergleich ${x.i + 1} von ${n}</p>${titel(esc(t.frage))}
     <div class="blatt"><h2>Deine Antwort</h2><p class="eigene">${x.a[t.id] && x.a[t.id].trim() ? esc(x.a[t.id]) : 'Keine Antwort'}</p></div>
     <fieldset class="haken"><legend>Was davon hast du genannt?</legend><p class="klein">Erkannte Stichworte sind schon angehakt. Prüf selbst nach und ändere, was nicht stimmt.</p>${t.punkte.map(p => `<label><input type="checkbox" data-haken="${p.id}" ${x.h[p.id] ? 'checked' : ''}><span><strong>${esc(p.kw)}</strong>${esc(p.einfach)}</span></label>`).join('')}</fieldset>
     ${t.weitere ? '<p class="klein">Hast du eines der vier anderen Ziele vom Blatt genannt? Dann zählt es genauso. Hak dafür einen fehlenden Punkt ab.</p>' : ''}`,
-      (x.i ? `<button type="button" class="knopf leise schmal" data-a="probe-zurueck" aria-label="Zurück">${icon('arrow-left-line')}</button>` : '') + knopf('probe-weiter', x.i === n - 1 ? 'Ergebnis zeigen' : 'Weiter'), 'probe');
+      knopf('probe-weiter', x.i === n - 1 ? 'Ergebnis zeigen' : 'Weiter'), 'probe', x.i ? 'probe-zurueck' : '');
   }
   const zeilen = x.q.map(id => { const t = thema(id); return { t, p: t.punkte.filter(p => x.h[p.id]).length, g: t.punkte.length }; });
   const p = zeilen.reduce((s, z) => s + z.p, 0), g = zeilen.reduce((s, z) => s + z.g, 0), offen = zeilen.filter(z => z.p < z.g).sort((a, b) => a.p / a.g - b.p / b.g);
@@ -432,8 +481,9 @@ const fokusFuss = () => { const b = $('.fuss .knopf:last-child', app); if (b) b.
 function selbst(ok) {
   const knopfJa = ok && $('[data-a="selbst-ja"]', app);
   if (knopfJa) funken(knopfJa, 10, 70);
+  schritt().note = ok;
   antworte(ok, true);
-  if (ansicht !== 'runde' && S.lektion.i === S.lektion.schritte.length - 1) abschliessen(); else weiter();
+  weiter();
 }
 const aktionen = {
   inhalt: () => app.focus(),
@@ -441,7 +491,7 @@ const aktionen = {
   wahl(b) {
     if (L.wahl) return;
     const s = schritt(), q = punkt(s.p).p, r = s.typ === 'luecke' ? q.luecke[1] : q.id;
-    L.wahl = b.dataset.id;
+    L.wahl = s.wahl = b.dataset.id; L.neu = true;
     antworte(L.wahl === r, false);
     rendern(); fokusFuss(); zeigHer($('.antwort', app));
     if (L.wahl === r) funken($('.option.richtig', app), 12, 80);
@@ -456,7 +506,7 @@ const aktionen = {
       else { falsch = [L.l, L.r]; if (!L.patzer.includes(L.l)) { L.patzer.push(L.l); lerne(L.l, false); } L.text = 'Das passt nicht zusammen. Versuch es noch einmal.'; }
       L.l = L.r = null;
     }
-    rendern();
+    sichern(); rendern();
     if (falsch) ['l', 'r'].forEach((x, i) => $(`[data-seite="${x}"][data-id="${falsch[i]}"]`, app).classList.add('wackelt'));
     if (paar) $$(`.paar[data-id="${paar}"]`, app).forEach(x => { x.classList.add('frisch'); funken(x, 7, 60); });
     if (L.weg.length === s.links.length) fokusFuss();
@@ -478,8 +528,7 @@ const aktionen = {
   aufdecken() { L.auf = true; rendern(); fokusFuss(); const a = $('.mitte > :last-child', app); a.classList.add('klappt'); zeigHer(a); },
   'selbst-ja': () => selbst(true), 'selbst-nein': () => selbst(false),
   direkt() {
-    const l = S.lektion;
-    l.i = l.schritte.findIndex(x => x.typ === 'frei' || x.typ === 'selbst'); L = {}; sichern(); rendern(true);
+    gehZu(S.lektion.schritte.findIndex(x => x.typ === 'frei' || x.typ === 'selbst'));
   },
   'runde-schwach': () => rundeStart(dran().slice(0, RUNDE)),
   runde(b) {
@@ -503,10 +552,24 @@ const aktionen = {
   },
   verdecken() { verdeckt = !verdeckt; const y = window.scrollY; rendern(); window.scrollTo(0, y); $('[data-a="verdecken"]', app).focus({ preventScroll: true }); },
   zeig(b) { const h = b.parentElement; h.textContent = punkt(b.dataset.id).p.kw; h.tabIndex = -1; h.focus({ preventScroll: true }); },
-  'dialog-auf': () => dialog.showModal(), 'dialog-zu': () => dialog.close(),
+  teile: zeigeTeile,
+  springe(b) { dialog.close(); gehZu(+b.dataset.i); },
+  'laterne-frage'(b) {
+    const t = thema(b.dataset.id);
+    rueckfrage('Laterne zurücksetzen?', `„${esc(t.name)}“ geht aus und alle ${t.punkte.length} ${t.einzeln ? 'Sätze' : 'Punkte'} sind wieder neu. Die anderen Laternen bleiben, wie sie sind.`, 'laterne-weg', t.id);
+  },
+  'laterne-weg'(b) {
+    const t = thema(b.dataset.id);
+    setzeZurueck(t); dialog.close();
+    if (ansicht.startsWith('thema-')) zeige(ansicht);
+    else { const y = window.scrollY; rendern(); const d = $(`details[data-t="${t.id}"]`, app); if (d) d.open = true; window.scrollTo(0, y); $('summary', d || app)?.focus({ preventScroll: true }); }
+    melde(`„${t.name}“ ist zurückgesetzt.`);
+  },
+  'dialog-auf': () => rueckfrage('Fortschritt löschen?', 'Alle Laternen gehen aus und dein ganzer Lernstand ist weg. Das lässt sich nicht rückgängig machen.', 'loeschen'), 'dialog-zu': () => dialog.close(),
   loeschen() { fensterAlt = null; S = leer(); nurOffen = false; sichern(); dialog.close(); ansicht = 'start'; geh('start'); }
 };
 document.addEventListener('click', e => {
+  if (e.target === dialog) { dialog.close(); return; } // neben das Fenster getippt
   const b = e.target.closest('[data-a]');
   if (b && aktionen[b.dataset.a]) { if (b.matches('.sprung')) e.preventDefault(); aktionen[b.dataset.a](b, e); return; }
   const a = e.target.closest('a[href^="#"]');
@@ -521,7 +584,7 @@ function pruefen() {
   if (!wert.trim()) { feld.focus(); return; }
   const alle = erkenne(t, wert), neu = alle.filter(id => !s.da.includes(id) && !s.hilfe.includes(id));
   s.da.push(...neu);
-  neu.forEach(id => lerne(id, true, !s.wdh && !(s.tipp || []).includes(id)));
+  neu.forEach(id => lerne(id, true, !s.wdh && !s.gespickt && !(s.tipp || []).includes(id)));
   L.text = neu.length ? `Richtig: ${neu.map(id => esc(punkt(id).p.kw)).join(', ')}.`
     : alle.length ? 'Das steht schon auf der Tafel.' : `„${esc(wert.trim())}“ passt noch nicht. Versuch ein anderes Stichwort oder schau dir ein Merkbild an.`;
   sichern(); rendern();
