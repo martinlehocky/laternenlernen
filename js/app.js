@@ -118,6 +118,8 @@ function funken(el, n = 14, weite = 90) {
   }
   setTimeout(() => feld.remove(), 1200);
 }
+/* Neues ins Bild holen, falls es unter der Fußleiste läge (Abstand: scroll-margin im CSS) */
+const zeigHer = el => el && el.scrollIntoView({ block: 'nearest', behavior: ruhig.matches ? 'auto' : 'smooth' });
 let balkenAlt = 0, serie = 0, fensterAlt = null;
 const merkbild = (t, p) => `<div class="merkbild ${t.teddy ? 'mit-teddy' : ''}">${t.teddy ? teddy(p.id) : szene(t, t.punkte.indexOf(p))}<p>${esc(p.bild)}</p></div>`;
 function dorf() {
@@ -263,11 +265,13 @@ function lektion() {
       ? `${titel(t.einzeln ? 'Welcher Begriff gehört zu diesem Merkbild?' : 'Welcher Punkt gehört zu diesem Merkbild?')}${merkbild(t, q)}`
       : `${titel(t.einzeln ? 'Welcher Begriff passt?' : 'Welcher Punkt passt zu diesem Beispiel?')}<p class="beispiel">${esc(q.bsp)}</p>`;
     inhalt += optionen(s.opt.map(id => [id, punkt(id).p.kw]), q.id);
-    fuss = rueckmeldung(q.id, q.kw, q, s);
+    inhalt += rueckmeldung(q.id, q.kw, q, s);
+    fuss = L.wahl ? knopf('weiter', 'Weiter') : '';
   } else if (s.typ === 'luecke') {
     const [vor, nach] = q.luecke[0].split('___'), r = q.luecke[1];
     inhalt = `${titel('Welches Wort fehlt?')}<p class="beispiel">${esc(vor)}<span class="luecke ${L.wahl ? 'voll' : ''}">${L.wahl ? esc(r) : '<span class="nurvor">Lücke</span>'}</span>${esc(nach)}</p>${optionen(s.opt.map(o => [o, o]), r)}`;
-    fuss = rueckmeldung(r, r, q, s);
+    inhalt += rueckmeldung(r, r, q, s);
+    fuss = L.wahl ? knopf('weiter', 'Weiter') : '';
   } else if (s.typ === 'paare') {
     L.weg = L.weg || [];
     const sp = (seite, ids) => `<div>${ids.map(id => { const weg = L.weg.includes(id); return `<button type="button" class="option paar ${weg ? 'richtig' : ''}" data-a="paar" data-seite="${seite}" data-id="${id}" aria-pressed="${L[seite] === id}" ${weg ? 'disabled' : ''}>${esc(seite === 'l' ? punkt(id).p.kw : gross(punkt(id).p.kurz))}</button>`; }).join('')}</div>`;
@@ -299,7 +303,7 @@ const optionen = (liste, r) => `<div class="optionen">${liste.map(([id, text]) =
   const kl = !L.wahl ? '' : id === r ? 'richtig' : id === L.wahl ? 'falsch' : 'blass';
   return `<button type="button" class="option ${kl}" data-a="wahl" data-id="${esc(id)}" ${L.wahl ? 'disabled' : ''}>${esc(text)}${kl === 'richtig' ? icon('check-line') : kl === 'falsch' ? icon('close-line') : ''}</button>`;
 }).join('')}</div>`;
-const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status">${teddykopf(L.wahl === r)}<div><strong>${L.wahl === r ? (serie > 2 ? `Richtig, ${serie} in Folge` : 'Richtig') : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div></div>${knopf('weiter', 'Weiter')}`;
+const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status">${teddykopf(L.wahl === r)}<div><strong>${L.wahl === r ? (serie > 2 ? `Richtig, ${serie} in Folge` : 'Richtig') : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div></div>`;
 
 const offenListe = ids => ids.length ? `<div class="rest"><h2>Das übst du noch</h2><ul>${ids.map(id => `<li>${esc(punkt(id).p.kw)}</li>`).join('')}</ul></div>` : '';
 function fertigseite(t) {
@@ -439,7 +443,7 @@ const aktionen = {
     const s = schritt(), q = punkt(s.p).p, r = s.typ === 'luecke' ? q.luecke[1] : q.id;
     L.wahl = b.dataset.id;
     antworte(L.wahl === r, false);
-    rendern(); fokusFuss();
+    rendern(); fokusFuss(); zeigHer($('.antwort', app));
     if (L.wahl === r) funken($('.option.richtig', app), 12, 80);
   },
   paar(b) {
@@ -471,7 +475,7 @@ const aktionen = {
   },
   'frei-neu'() { const s = schritt(); s.da = []; s.hilfe = []; s.tipp = []; s.wdh = true; L = {}; sichern(); rendern(true); },
   abschluss: abschliessen,
-  aufdecken() { L.auf = true; rendern(); fokusFuss(); const a = $('.mitte > :last-child', app); a.classList.add('klappt'); a.scrollIntoView({ block: 'nearest', behavior: ruhig.matches ? 'auto' : 'smooth' }); },
+  aufdecken() { L.auf = true; rendern(); fokusFuss(); const a = $('.mitte > :last-child', app); a.classList.add('klappt'); zeigHer(a); },
   'selbst-ja': () => selbst(true), 'selbst-nein': () => selbst(false),
   direkt() {
     const l = S.lektion;

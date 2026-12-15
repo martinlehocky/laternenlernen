@@ -40,10 +40,10 @@ h1:focus-visible{outline:0}
 
 /* Menü */
 #nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--linie);padding-bottom:env(safe-area-inset-bottom)}
-#nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;text-decoration:none;color:var(--leise);font-size:.9rem}
+#nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;text-decoration:none;color:var(--leise);font-size:clamp(13px,.9rem,3.9vw)}
 #nav a[aria-current]{color:var(--ink);font-weight:700}
 #nav a:focus-visible{outline-offset:-4px}
-#nav b{position:absolute;top:6px;left:calc(50% + 8px);min-width:20px;padding:0 5px;border-radius:10px;background:var(--licht);color:#14283b;font-size:.8rem;line-height:20px;text-align:center}
+#nav b{position:absolute;top:6px;left:calc(50% + 8px);min-width:20px;padding:0 5px;border-radius:10px;background:var(--licht);color:#14283b;font-size:.8125rem;line-height:20px;text-align:center}
 body:not(.fokus) #app{display:block;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .fokus #nav{display:none}
 
@@ -82,7 +82,7 @@ header .knopf{width:100%;margin-top:22px}
  linear-gradient(#102a49,#1d4a74 70%,#2a618f);background-size:260px 250px,260px 250px,260px 250px,260px 250px,260px 250px,260px 250px,100% 100%}
 .mond{position:absolute;z-index:-1;width:130px;right:-12px;top:-18px}
 .st{position:absolute;z-index:-1;width:12px;height:12px;background:#ffe9a6;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:funkeln 3.6s ease-in-out infinite}
-.st:nth-of-type(1){left:58%;top:30px}.st:nth-of-type(2){left:6%;top:47%;animation-delay:-1.2s}.st:nth-of-type(3){right:5%;top:52%;animation-delay:-2.3s;scale:.75}.st:nth-of-type(4){left:49%;top:72%;animation-delay:-3s;scale:.7}
+.st:nth-of-type(1){left:58%;top:30px}.st:nth-of-type(2){left:6%;top:47%;animation-delay:-1.2s}.st:nth-of-type(3){right:1%;top:52%;animation-delay:-2.3s;scale:.75}.st:nth-of-type(4){left:49%;top:72%;animation-delay:-3s;scale:.7}
 .kopf{padding-right:72px}
 .dorf{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(0px,1.4vw,18px);margin-top:30px;padding-inline:10px}
 .dorf::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:56%;background:#1b4468;clip-path:ellipse(62% 100% at 42% 100%)}
@@ -151,6 +151,7 @@ svg .pendelt{transform-box:fill-box}
 @keyframes ziehen{to{transform:translateX(-16px)}}
 
 /* Antworten auf das, was du tust */
+.mitte>*{scroll-margin-block:16px 104px}
 .funken{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
 .funken i{position:absolute;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 #app{overflow-x:clip}
@@ -207,6 +208,9 @@ i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-da
 .mitte{flex:1;display:flex;flex-direction:column;gap:16px;padding-block:14px 24px}
 .fuss{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:12px;background:var(--bg);padding-block:12px calc(16px + env(safe-area-inset-bottom))}
 .fuss:empty{display:none}
+/* Sanfter Verlauf statt harter Kante: zeigt, dass es darunter weitergeht */
+.fuss::before{content:"";position:absolute;inset:-24px 0 100%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.schluss .fuss::before{display:none}
 .fuss .knopf{flex:1 1 130px}.fuss .schmal{flex:0 0 56px;padding:0}
 .bild{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--k) 15%,var(--bg));color:var(--k);font:700 1.2rem Gabarito,sans-serif}
 .riesig{width:96px;height:96px;font-size:2.1rem}
@@ -238,7 +242,7 @@ i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-da
 .wackelt{animation:w .35s;border-color:var(--schlecht)}
 @keyframes w{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .meldung{min-height:1.6em;font-weight:600}
-.antwort{flex:1 1 100%;display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:16px}
+.antwort{margin-top:auto;display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:16px}
 .antwort>div{flex:1;display:grid;gap:2px}.kopf-teddy{width:62px;flex:none}
 .antwort strong{font:700 1.15rem/1.25 Gabarito,sans-serif}
 .gut{background:color-mix(in srgb,var(--gut) 13%,var(--bg))}.gut strong{color:var(--gut)}
@@ -299,12 +303,21 @@ dialog[open]{display:grid;gap:14px}dialog::backdrop{background:#0b1c2ecc}dialog 
  .inhalt{padding-block:40px 56px}.buehne .oben{padding-top:24px}.mitte{padding-top:24px}
 }
 @media(max-width:480px){.seite>.knopf,.seite .reihe,.seite .reihe .knopf{width:100%}}
-@media(max-width:359px){#nav a{font-size:.8125rem}.haengt{font-size:.8125rem}.eingabe .knopf{padding-inline:14px}}
+@media(max-width:359px){.haengt{font-size:.8125rem}.eingabe .knopf{padding-inline:14px}}
 
 @media(max-height:520px) and (min-width:560px){
  .merkbild:has(p){display:grid;grid-template-columns:250px 1fr;align-items:center;text-align:left;padding-top:0}
  .merkbild:not(:has(p)){width:300px;max-width:100%}
  .szene{max-height:none}.mit-teddy .teddy{width:124px;margin-block:8px}
  .mitte{padding-top:4px}.fuss{padding-block:8px}.schluss .lat{min-width:90px}
+}
+/* Kleine Handys: Startknopf nach oben, Merkbild neben den Text */
+@media(max-height:690px) and (max-width:559px){
+ header .innen{display:flex;flex-direction:column}header .innen>.knopf{order:1;margin-top:18px}header .schnuere{order:2}
+}
+@media(max-height:620px) and (max-width:559px){
+ .merkbild:has(p){display:grid;grid-template-columns:54% 1fr;align-items:center;text-align:left;padding-top:0}
+ .merkbild p{padding:8px 12px;font-size:1rem}.szene{max-height:none}.mit-teddy .teddy{width:118px;margin-block:8px}
+ .mitte{padding-top:6px;gap:14px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
