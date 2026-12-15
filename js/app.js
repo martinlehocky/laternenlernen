@@ -1,17 +1,18 @@
 (() => {
 'use strict';
 const { kapitel, themen } = window.INHALT;
+const { icon, laterne, haus, mond, teddy, teddykopf, szene } = window.BILDER;
 const app = document.getElementById('app'), nav = document.getElementById('nav'), dialog = document.getElementById('dialog');
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 
 /* ---------- Hilfen ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gross = s => s[0].toUpperCase() + s.slice(1);
-const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${window.ICONS[n]}"/></svg>`;
 const mische = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const heute = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };
 const thema = id => themen.find(t => t.id === id);
 const punkt = id => { for (const t of themen) { const p = t.punkte.find(p => p.id === id); if (p) return { t, p }; } return null; };
+const weich = s => esc(s).replace('Schattenseiten', 'Schatten&shy;seiten').replace('Bildungsziele', 'Bildungs&shy;ziele'); // Trennstellen für schmale Handys
 const mz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
   .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -93,31 +94,37 @@ const gesamtbalken = () => {
   <ul><li><i class="sitzt"></i><b>${a}</b> ${a === 1 ? 'sitzt' : 'sitzen'}</li><li><i class="ueben"></i><b>${b}</b> noch üben</li><li><i class="neu"></i><b>${n - a - b}</b> neu</li></ul></div>`;
 };
 
-/* ---------- Bilder ---------- */
-function laterne(t, an) {
-  const f = {
-    wuerfel: '<path class="l0" d="M10 22h40v44H10z"/><path class="l1" d="M10 22h24L10 48z"/><path class="l2" d="M50 34v32H24z"/><path class="l3" d="M34 22h16v12L38 45 27 30z"/>',
-    rund: '<ellipse class="l0" cx="30" cy="45" rx="26" ry="23"/><path class="l1" d="M30 22c-34 0-34 46 0 46-16-8-16-38 0-46z"/><path class="l2" d="M30 22c34 0 34 46 0 46 16-8 16-38 0-46z"/><path class="lk" d="M20 19h20v5H20zM20 66h20v5H20z"/>',
-    stern: '<path class="l0" d="M30 17l8 18 20 2-15 13 5 20-18-11-18 11 5-20L2 37l20-2z"/><path class="l1" d="M30 17v30l-8-12zM2 37l28 10-13 3zM12 70l18-23v12z"/><path class="l2" d="M58 37L30 47l8-12zM48 70L30 47l13 3z"/>',
-    rolle: '<path class="l0" d="M14 24h32v42H14z"/><path class="l1" d="M14 24h32v9H14zM14 42h32v6H14z"/><path class="l2" d="M14 57h32v9H14z"/><path class="lk" d="M12 20h36v5H12zM12 65h36v5H12z"/>'
-  }[t.form];
-  return `<svg class="lat ${an ? 'an' : ''}" viewBox="0 0 60 76" aria-hidden="true"><path class="draht" d="M30 0v20"/>${f}</svg>`;
+/* ---------- Bewegung ----------
+   Nur als Antwort auf etwas, das gerade passiert ist. Bei „Bewegung reduzieren“ bleibt alles still. */
+const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+function bewege(el, bilder, dauer = 400) {
+  if (el && el.animate && !ruhig.matches) el.animate(bilder, { duration: dauer, easing: 'cubic-bezier(.2,.8,.3,1)' });
 }
-
-const teile = ['zi1', 'zi2', 'zi9', 'zi4', 'zi5', 'zi3'];
-const marken = { zi1: [164, 62], zi2: [150, 106], zi9: [36, 102], zi4: [151, 180], zi5: [226, 176], zi3: [88, 266] };
-function teddy(aktiv) {
-  const m = teile.map((id, i) => {
-    const [x, y] = marken[id], an = aktiv === id;
-    if (aktiv && !an) return '';
-    return `<g class="marke"><circle cx="${x}" cy="${y}" r="${an ? 17 : 13}"/><text x="${x}" y="${y + 5}">${i + 1}</text></g>`;
-  }).join('');
-  return `<svg class="teddy" viewBox="0 0 250 290" role="img" aria-label="Teddy im roten Pullover, ${aktiv ? 'ein Körperteil ist markiert' : 'sechs Körperteile sind nummeriert'}">
-  <g class="fell"><circle cx="78" cy="36" r="20"/><circle cx="162" cy="36" r="20"/><circle cx="120" cy="76" r="54"/><circle cx="36" cy="104" r="19"/><circle cx="222" cy="178" r="20"/><ellipse cx="86" cy="262" rx="30" ry="24"/><ellipse cx="154" cy="262" rx="30" ry="24"/></g>
-  <g class="pulli"><ellipse cx="120" cy="188" rx="58" ry="62"/><path d="M78 154L42 162 38 128M164 152l42 22"/></g><circle class="pulli2" cx="50" cy="146" r="17"/>
-  <g class="hell"><circle cx="78" cy="36" r="10"/><circle cx="162" cy="36" r="10"/><ellipse cx="120" cy="96" rx="25" ry="19"/><ellipse cx="86" cy="265" rx="17" ry="14"/><ellipse cx="154" cy="265" rx="17" ry="14"/></g>
-  <g class="dunkel"><circle cx="99" cy="68" r="6"/><circle cx="141" cy="68" r="6"/><ellipse cx="120" cy="87" rx="8" ry="6"/></g><path class="mund" d="M111 102q9 9 18 0"/>
-  <path class="herz" d="M120 196c-30-18-18-40 0-27 18-13 30 9 0 27z"/>${m}</svg>`;
+const FUNKENFARBEN = ['#ffc93c', '#f39a32', '#e8536f', '#2ba2b3', '#a45fb5'];
+function funken(el, n = 14, weite = 90) {
+  if (!el || !el.animate || ruhig.matches) return;
+  const r = el.getBoundingClientRect(), feld = document.createElement('div');
+  feld.className = 'funken'; feld.setAttribute('aria-hidden', 'true');
+  document.body.append(feld);
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('i'), w = Math.PI * 2 * (i + Math.random() * .6) / n, d = weite * (.55 + Math.random() * .6);
+    const x = r.left + r.width / 2, y = r.top + r.height / 2, g = 7 + Math.random() * 9;
+    f.style.cssText = `left:${x}px;top:${y}px;width:${g}px;height:${g}px;background:${FUNKENFARBEN[i % 5]}`;
+    feld.append(f);
+    f.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
+      { transform: `translate(${Math.cos(w) * d}px,${Math.sin(w) * d}px) scale(1) rotate(160deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(${Math.cos(w) * d * 1.15}px,${Math.sin(w) * d * 1.15 + 46}px) scale(.2) rotate(300deg)`, opacity: 0 }],
+    { duration: 750 + Math.random() * 350, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'forwards' });
+  }
+  setTimeout(() => feld.remove(), 1200);
+}
+let balkenAlt = 0, serie = 0, fensterAlt = null;
+const merkbild = (t, p) => `<div class="merkbild ${t.teddy ? 'mit-teddy' : ''}">${t.teddy ? teddy(p.id) : szene(t, t.punkte.indexOf(p))}<p>${esc(p.bild)}</p></div>`;
+function dorf() {
+  const jetzt = new Set(allePunkte.filter(id => stufe(id) === 'sitzt'));
+  const neu = fensterAlt && new Set([...jetzt].filter(id => !fensterAlt.has(id)));
+  fensterAlt = jetzt;
+  return `<div class="dorf" aria-hidden="true">${themen.map((t, i) => haus(t, i, stufe, neu)).join('')}</div>`;
 }
 
 /* ---------- Navigation ---------- */
@@ -149,6 +156,13 @@ function rendern(neu) {
   app.innerHTML = (lernt ? lektion : ansichten[ansicht])();
   const n = dran().length;
   nav.innerHTML = menue.map(([id, ic, name]) => `<a href="#${id}" ${id === ansicht ? 'aria-current="page"' : ''}>${icon(ic + (id === ansicht ? '-fill' : '-line'))}<span>${name}</span>${id === 'ueben' && n ? `<b aria-label="${mz(n, 'Punkt', 'Punkte')} zu üben">${n}</b>` : ''}</a>`).join('');
+  const b = $('.oben .balken i', app);
+  if (b) {
+    const breite = parseFloat(b.style.width);
+    if (neu && breite >= balkenAlt) bewege(b, [{ width: balkenAlt + '%' }, { width: breite + '%' }], 500);
+    balkenAlt = breite;
+  } else balkenAlt = 0;
+  app.classList.toggle('auftritt', !!neu);
   if (neu) { window.scrollTo(0, 0); ($('[data-fokus]', app) || app).focus({ preventScroll: true }); }
 }
 
@@ -160,24 +174,24 @@ function naechstes() {
 function startseite() {
   const n = themen.filter(t => S.fertig[t.id]).length, w = naechstes(), f = dran().length, sitzt = zaehle(allePunkte, 'sitzt');
   const schnur = teil => `<div class="schnur"><svg class="seil" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 62 100 2"/></svg>${teil.map(t =>
-    `<a class="haengt k-${t.kapitel}" href="#thema-${t.id}" aria-label="${esc(t.name)}${S.fertig[t.id] ? ', leuchtet' : ''}">${laterne(t, S.fertig[t.id])}<span>${esc(t.name).replace('Schattenseiten', 'Schatten&shy;seiten').replace('Bildungsziele', 'Bildungs&shy;ziele')}</span></a>`).join('')}</div>`;
-  const text = n === 0 && !sitzt ? 'Jedes Thema ist eine Laterne. Lern es, und sie leuchtet.'
-    : `${n === themen.length ? 'Alle Laternen leuchten.' : `${n} von ${themen.length} Laternen ${n === 1 ? 'leuchtet' : 'leuchten'}.`} ${sitzt} von ${allePunkte.length} Punkten ${sitzt === 1 ? 'sitzt' : 'sitzen'}.`;
+    `<a class="haengt k-${t.kapitel}" href="#thema-${t.id}" aria-label="${esc(t.name)}${S.fertig[t.id] ? ', leuchtet' : ''}">${laterne(t, S.fertig[t.id], 'pendelt')}<span>${weich(t.name)}</span></a>`).join('')}</div>`;
+  const text = n === 0 && !sitzt ? 'Jedes Thema ist eine Laterne, jeder Punkt ein Fenster im Dorf. Was du lernst, leuchtet.'
+    : `${n === themen.length ? 'Alle Laternen leuchten.' : `${n} von ${themen.length} Laternen ${n === 1 ? 'leuchtet' : 'leuchten'}.`} ${sitzt === allePunkte.length ? 'Das ganze Dorf ist hell: Alle Punkte sitzen.' : `${sitzt} von ${allePunkte.length} Punkten ${sitzt === 1 ? 'sitzt' : 'sitzen'}.`}`;
   const haupt = w
     ? `<a class="knopf licht" href="#thema-${w.id}">${stand(w) === 'halb' ? 'Weiterlernen' : n ? 'Nächstes Thema' : 'Anfangen'}: ${esc(w.name)}</a>`
     : f ? `<button type="button" class="knopf licht" data-a="runde-schwach">Schwache Punkte üben</button>`
     : `<a class="knopf licht" href="#probe">Probearbeit schreiben</a>`;
-  return `<header class="nacht"><div class="innen"><div class="kopf"><h1 data-fokus tabindex="-1">Feste, Rituale, Bildungsziele</h1><p>${text}</p></div>
-  <div class="schnuere">${schnur(themen.slice(0, 4))}${schnur(themen.slice(4))}</div>${haupt}</div></header>
+  return `<header class="nacht himmel">${mond}<i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><div class="innen"><div class="kopf"><h1 data-fokus tabindex="-1">Feste, Rituale, Bildungsziele</h1><p>${text}</p></div>
+  <div class="schnuere">${schnur(themen.slice(0, 4))}${schnur(themen.slice(4))}</div>${haupt}</div>${dorf()}</header>
   <div class="innen inhalt">
   ${speicherOk ? '' : '<p class="warnung" role="alert">Dieser Browser speichert deinen Fortschritt gerade nicht. Öffne die Seite in einem normalen Fenster, nicht im privaten Modus.</p>'}
   ${f && w ? `<button type="button" class="hinweis" data-a="runde-schwach">${icon('focus-3-fill')}<span><strong>${mz(f, 'Punkt', 'Punkte')} noch üben</strong>Kurze Runde nur mit dem, was noch nicht sitzt.</span>${icon('arrow-right-s-line')}</button>` : ''}
   <div class="kapitelgitter">${kapitel.map(k => `<section class="k-${k.id}"><h2>${esc(k.name)}</h2><p class="klein">${esc(k.seite)}</p><ul class="liste">${themen.filter(t => t.kapitel === k.id).map(t => {
     const s = stand(t);
-    return `<li><a href="#thema-${t.id}">${laterne(t, s === 'an')}<span><strong>${esc(t.name)}</strong>${standText(t)}${s === 'halb' ? ', angefangen' : ''}</span>${perlen(t)}${icon('arrow-right-s-line')}</a></li>`;
+    return `<li><a href="#thema-${t.id}">${laterne(t, s === 'an')}<span><strong>${weich(t.name)}</strong>${standText(t)}${s === 'halb' ? ', angefangen' : ''}</span>${perlen(t)}${icon('arrow-right-s-line')}</a></li>`;
   }).join('')}</ul></section>`).join('')}</div>
   <section class="plan"><h2>So lernst du am besten</h2>
-  <p>Geh die Laternen der Reihe nach durch. Was du schon kannst, überspringst du mit „Direkt abfragen“. Danach übst du in kurzen Runden nur noch das, was nicht sitzt. Zum Schluss schreibst du die Probearbeit, ohne nachzuschauen.</p>
+  <p>Geh die Laternen der Reihe nach durch. Was du schon kannst, überspringst du mit „Direkt abfragen“. Danach übst du in kurzen Runden nur noch das, was nicht sitzt. Zum Schluss schreibst du die Probearbeit, ohne nachzuschauen.</p><p class="klein">Jedes Haus im Dorf ist ein Thema, jedes Fenster ein Punkt. Es leuchtet, sobald der Punkt sitzt.</p>
   ${n || S.lektion || Object.keys(S.wissen).length || S.ergebnis || S.probe ? `<button type="button" class="textknopf" data-a="dialog-auf">${icon('delete-bin-line')}Fortschritt löschen</button>` : ''}</section></div>`;
 }
 
@@ -236,17 +250,17 @@ function lektion() {
   const q = s.p && !liste ? punkt(s.p).p : null, teil = l.i / l.schritte.length;
   let inhalt, fuss = '';
   if (s.typ === 'merk') {
-    inhalt = `${titel(esc(t.merk.titel))}<p class="gross">${esc(t.merk.text)}</p><div class="${t.teddy ? 'mitteddy' : ''}">${t.teddy ? teddy() : ''}${merkliste(t)}</div><p class="klein">Die Merkbilder sind eine Lernhilfe. In der Klassenarbeit schreibst du nur die Stichworte und Erklärungen.</p>`;
+    inhalt = `${titel(esc(t.merk.titel))}<p class="gross">${esc(t.merk.text)}</p>${t.teddy ? '' : `<div class="merkbild">${szene(t, null)}</div>`}<div class="${t.teddy ? 'mitteddy' : ''}">${t.teddy ? teddy() : ''}${merkliste(t)}</div><p class="klein">Die Merkbilder sind eine Lernhilfe. In der Klassenarbeit schreibst du nur die Stichworte und Erklärungen.</p>`;
     fuss = knopf('direkt', 'Direkt abfragen', 'leise') + knopf('weiter', 'Punkte anschauen');
   } else if (s.typ === 'karte') {
     const nr = t.punkte.indexOf(q) + 1;
-    inhalt = `<div class="merkbild">${t.teddy ? teddy(q.id) : `<span class="bild riesig">${icon(q.icon + '-fill')}</span>`}<p>${esc(q.bild)}</p></div>
+    inhalt = `${merkbild(t, q)}
     ${titel(esc(q.kw))}<p class="klein">${t.einzeln ? 'Satz' : 'Punkt'} ${nr} von ${t.punkte.length}${q.nr ? `, auf dem Blatt Nummer ${q.nr}` : ''}</p><p class="gross">${esc(q.einfach)}</p>
     <div class="blatt"><h2>So steht es auf dem Blatt</h2><p>${esc(q.voll)}</p></div>`;
     fuss = `<button type="button" class="knopf leise schmal" data-a="zurueck" aria-label="Zurück">${icon('arrow-left-line')}</button>` + knopf('weiter', 'Weiter');
   } else if (s.typ === 'mc') {
     inhalt = s.art === 'bild'
-      ? `${titel(t.einzeln ? 'Welcher Begriff gehört zu diesem Merkbild?' : 'Welcher Punkt gehört zu diesem Merkbild?')}<div class="merkbild">${t.teddy ? teddy(q.id) : `<span class="bild riesig">${icon(q.icon + '-fill')}</span>`}<p>${esc(q.bild)}</p></div>`
+      ? `${titel(t.einzeln ? 'Welcher Begriff gehört zu diesem Merkbild?' : 'Welcher Punkt gehört zu diesem Merkbild?')}${merkbild(t, q)}`
       : `${titel(t.einzeln ? 'Welcher Begriff passt?' : 'Welcher Punkt passt zu diesem Beispiel?')}<p class="beispiel">${esc(q.bsp)}</p>`;
     inhalt += optionen(s.opt.map(id => [id, punkt(id).p.kw]), q.id);
     fuss = rueckmeldung(q.id, q.kw, q, s);
@@ -261,17 +275,17 @@ function lektion() {
     fuss = L.weg.length === s.links.length ? knopf('weiter', 'Weiter') : '';
   } else if (s.typ === 'frei') {
     const voll = s.da.length + s.hilfe.length === t.punkte.length;
-    inhalt = `${titel(esc(t.frage))}<p class="klein">${voll ? `${s.da.length} von ${t.punkte.length} ohne Aufdecken gewusst.` : 'Tipp die Stichworte aus dem Kopf ein. Die Reihenfolge ist egal, kleine Tippfehler sind egal.'}</p>
+    inhalt = `${titel(esc(t.frage))}<p class="klein">${voll ? `${s.da.length} von ${t.punkte.length} ohne Aufdecken gewusst.` : 'Tipp die Stichworte aus dem Kopf ein. Reihenfolge und kleine Tippfehler sind egal.'}</p>
     ${voll ? '' : `<div class="eingabe"><label class="nurvor" for="frei">Stichwort</label><input id="frei" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Stichwort"><button type="button" class="knopf" data-a="pruefen">Prüfen</button></div>`}
     <p class="meldung" role="status">${L.text || ''}</p>
     <ol class="tafel">${t.punkte.map(p => {
       const da = s.da.includes(p.id), auf = s.hilfe.includes(p.id), tipp = (s.tipp || []).includes(p.id);
-      return da || auf ? `<li class="${da ? 'da' : 'auf'}">${icon(da ? 'check-line' : 'eye-line')}<span><strong>${esc(p.kw)}</strong>${esc(gross(p.kurz))}</span></li>`
+      return da || auf ? `<li class="${da ? 'da' : 'auf'}" data-p="${p.id}">${icon(da ? 'check-line' : 'eye-line')}<span><strong>${esc(p.kw)}</strong>${esc(gross(p.kurz))}</span></li>`
         : `<li><button type="button" data-a="tipp" data-id="${p.id}">${icon('lightbulb-flash-line')}<span>${tipp ? `<strong>${esc(p.bild)}</strong>Noch einmal tippen zum Aufdecken` : 'Merkbild zeigen'}</span></button></li>`;
     }).join('')}</ol>`;
     fuss = voll ? (s.hilfe.length ? knopf('frei-neu', 'Noch einmal versuchen', 'leise') : '') + knopf('abschluss', 'Laterne anzünden') : '';
   } else {
-    const bild = liste || t.einzeln ? '' : `<div class="merkbild">${t.teddy ? teddy(q.id) : `<span class="bild riesig">${icon(q.icon + '-fill')}</span>`}<p>${esc(q.bild)}</p></div>`;
+    const bild = liste || t.einzeln ? '' : merkbild(t, q);
     const antwort = liste
       ? `<ol class="loesung">${t.punkte.map(p => `<li><strong>${esc(p.kw)}</strong>${esc(gross(p.kurz))}</li>`).join('')}</ol>`
       : t.einzeln ? `<div class="blatt"><p class="gross">${esc(q.voll)}</p></div>`
@@ -285,12 +299,12 @@ const optionen = (liste, r) => `<div class="optionen">${liste.map(([id, text]) =
   const kl = !L.wahl ? '' : id === r ? 'richtig' : id === L.wahl ? 'falsch' : 'blass';
   return `<button type="button" class="option ${kl}" data-a="wahl" data-id="${esc(id)}" ${L.wahl ? 'disabled' : ''}>${esc(text)}${kl === 'richtig' ? icon('check-line') : kl === 'falsch' ? icon('close-line') : ''}</button>`;
 }).join('')}</div>`;
-const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status"><strong>${L.wahl === r ? 'Richtig' : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div>${knopf('weiter', 'Weiter')}`;
+const rueckmeldung = (r, loesung, p, s) => !L.wahl ? '' : `<div class="antwort ${L.wahl === r ? 'gut' : 'schlecht'}" role="status">${teddykopf(L.wahl === r)}<div><strong>${L.wahl === r ? (serie > 2 ? `Richtig, ${serie} in Folge` : 'Richtig') : `Richtig ist: ${esc(loesung)}`}</strong><span>${esc(p.einfach)}${L.wahl === r || s.wdh ? '' : ' Die Frage kommt gleich noch einmal.'}</span></div></div>${knopf('weiter', 'Weiter')}`;
 
 const offenListe = ids => ids.length ? `<div class="rest"><h2>Das übst du noch</h2><ul>${ids.map(id => `<li>${esc(punkt(id).p.kw)}</li>`).join('')}</ul></div>` : '';
 function fertigseite(t) {
   const n = themen.find(x => !S.fertig[x.id]), ids = t.punkte.map(p => p.id), offen = ids.filter(id => stufe(id) !== 'sitzt');
-  return `<div class="buehne nacht schluss k-${t.kapitel}"><div class="mitte">${laterne(t, true)}${titel('Die Laterne leuchtet')}<p>${offen.length ? `${ids.length - offen.length} von ${ids.length} aus „${esc(t.name)}“ sitzen schon.` : `Alles aus „${esc(t.name)}“ sitzt.`}</p>${offenListe(offen)}</div>
+  return `<div class="buehne nacht himmel schluss k-${t.kapitel}"><div class="mitte">${laterne(t, true, 'zuendet')}${titel('Die Laterne leuchtet')}<p>${offen.length ? `${ids.length - offen.length} von ${ids.length} aus „${esc(t.name)}“ sitzen schon.` : `Alles aus „${esc(t.name)}“ sitzt.`}</p>${offenListe(offen)}</div>
   <div class="fuss">${n ? `<a class="knopf licht" href="#thema-${n.id}">Weiter: ${esc(n.name)}</a>` : dran().length ? '<button type="button" class="knopf licht" data-a="runde-schwach">Schwache Punkte üben</button>' : `<a class="knopf licht" href="#probe">Probearbeit schreiben</a>`}<a class="knopf umriss" href="#start">Zu allen Laternen</a></div></div>`;
 }
 function abschliessen() {
@@ -300,8 +314,11 @@ function abschliessen() {
   // Browser bitten, den Fortschritt nicht von sich aus zu löschen
   try { navigator.storage.persist().catch(() => {}); } catch { /* nicht unterstützt */ }
   document.body.classList.add('fokus');
+  app.classList.remove('auftritt');
   app.innerHTML = fertigseite(t);
   window.scrollTo(0, 0); $('[data-fokus]', app).focus({ preventScroll: true });
+  const lat = $('.zuendet', app);
+  setTimeout(() => { if (lat && lat.isConnected) funken(lat, 22, 150); }, 750);
 }
 
 /* ---------- Üben ---------- */
@@ -314,7 +331,7 @@ function uebenseite() {
     : neu ? 'Alles, was du gelernt hast, sitzt. Weiter mit dem nächsten Thema.' : 'Alles sitzt. Schreib jetzt die Probearbeit.';
   return `<div class="innen inhalt seite">${titel('Üben')}${gesamtbalken()}<p class="gross">${text}</p>
   <div class="reihe">${weiterGeht ? '<a class="knopf" href="#runde">Runde fortsetzen</a>' : ''}${d.length ? knopf('runde-schwach', weiterGeht ? 'Neue Runde' : 'Schwache Punkte üben', weiterGeht ? 'leise' : '') : w ? `<a class="knopf" href="#thema-${w.id}">${esc(w.name)} lernen</a>` : '<a class="knopf" href="#probe">Zur Probearbeit</a>'}</div>
-  <h2>Dein Stand</h2><div class="themen">${themen.map(t => `<details class="k-${t.kapitel}" data-t="${t.id}"><summary><span><strong>${esc(t.name)}</strong>${standText(t)}</span>${perlen(t)}${icon('arrow-right-s-line')}</summary>
+  <h2>Dein Stand</h2><div class="themen">${themen.map(t => `<details class="k-${t.kapitel}" data-t="${t.id}"><summary><span><strong>${weich(t.name)}</strong>${standText(t)}</span>${perlen(t)}${icon('arrow-right-s-line')}</summary>
     <ul>${t.punkte.map(p => `<li><span>${esc(p.kw)}</span><span class="marke-${stufe(p.id)}">${stufe(p.id) === 'sitzt' ? icon('check-line') : ''}${STUFEN[stufe(p.id)]}</span></li>`).join('')}</ul>
     ${zaehle(t.punkte.map(p => p.id), 'neu') === t.punkte.length ? `<a class="knopf leise" href="#thema-${t.id}">Thema lernen</a>` : `<button type="button" class="knopf leise" data-a="runde" data-id="${t.id}">Dieses Thema üben</button>`}</details>`).join('')}</div>
   <p class="klein">„Sitzt“ heißt: Du hast den Punkt ohne Hilfe gewusst. Nach einem Tag fragt die App kurz nach, danach immer seltener. Dein Stand wird auf diesem Gerät gespeichert.</p></div>`;
@@ -332,11 +349,12 @@ function rundeStart(ids) {
 }
 function rundeFertig() {
   const l = S.training, pk = l.ids.filter(id => !id.startsWith('liste-')), offen = pk.filter(id => stufe(id) !== 'sitzt'), noch = dran().length, gut = l.ids.length - l.falsch.length;
-  return `<div class="buehne nacht schluss"><div class="mitte">${titel('Runde geschafft')}<p>${gut} von ${l.ids.length} auf Anhieb gewusst.${offen.length ? '' : ' Alles aus dieser Runde sitzt.'}</p>${offenListe(offen)}</div>
+  return `<div class="buehne nacht himmel schluss"><div class="mitte"><div class="rundenteddy">${teddykopf(true)}</div>${titel('Runde geschafft')}<p>${gut} von ${l.ids.length} auf Anhieb gewusst.${offen.length ? '' : ' Alles aus dieser Runde sitzt.'}</p>${offenListe(offen)}</div>
   <div class="fuss">${noch ? '<button type="button" class="knopf licht" data-a="runde-schwach">Noch eine Runde</button><a class="knopf umriss" href="#ueben">Fertig</a>' : '<a class="knopf licht" href="#ueben">Fertig</a>'}</div></div>`;
 }
 function antworte(richtig, frei) {
   const s = schritt();
+  serie = richtig ? serie + 1 : 0;
   lerne(s.p, richtig, frei && !s.wdh);
   if (!richtig) {
     if (ansicht === 'runde' && !S.training.falsch.includes(s.p)) S.training.falsch.push(s.p);
@@ -392,6 +410,7 @@ function probeWeiter() {
     S.ergebnis = { p: ps.filter(p => x.h[p.id]).length, g: ps.length };
   }
   sichern(); rendern(true);
+  if (x.phase === 'fertig' && S.ergebnis.p / S.ergebnis.g >= .7) funken($('h1', app), 26, 150);
 }
 
 /* ---------- Spickzettel ---------- */
@@ -407,6 +426,8 @@ function spickzettel() {
 /* ---------- Aktionen ---------- */
 const fokusFuss = () => { const b = $('.fuss .knopf:last-child', app); if (b) b.focus({ preventScroll: true }); };
 function selbst(ok) {
+  const knopfJa = ok && $('[data-a="selbst-ja"]', app);
+  if (knopfJa) funken(knopfJa, 10, 70);
   antworte(ok, true);
   if (ansicht !== 'runde' && S.lektion.i === S.lektion.schritte.length - 1) abschliessen(); else weiter();
 }
@@ -419,19 +440,21 @@ const aktionen = {
     L.wahl = b.dataset.id;
     antworte(L.wahl === r, false);
     rendern(); fokusFuss();
+    if (L.wahl === r) funken($('.option.richtig', app), 12, 80);
   },
   paar(b) {
     const { seite, id } = b.dataset, s = schritt();
     L.patzer = L.patzer || [];
     L[seite] = L[seite] === id ? null : id; L.text = '';
-    let falsch = null;
+    let falsch = null, paar = null;
     if (L.l && L.r) {
-      if (L.l === L.r) { L.weg.push(L.l); if (!L.patzer.includes(L.l)) lerne(L.l, true, false); L.text = L.weg.length === s.links.length ? 'Alles richtig zugeordnet.' : 'Passt.'; }
+      if (L.l === L.r) { paar = L.l; L.weg.push(L.l); if (!L.patzer.includes(L.l)) lerne(L.l, true, false); L.text = L.weg.length === s.links.length ? 'Alles richtig zugeordnet.' : 'Passt.'; }
       else { falsch = [L.l, L.r]; if (!L.patzer.includes(L.l)) { L.patzer.push(L.l); lerne(L.l, false); } L.text = 'Das passt nicht zusammen. Versuch es noch einmal.'; }
       L.l = L.r = null;
     }
     rendern();
     if (falsch) ['l', 'r'].forEach((x, i) => $(`[data-seite="${x}"][data-id="${falsch[i]}"]`, app).classList.add('wackelt'));
+    if (paar) $$(`.paar[data-id="${paar}"]`, app).forEach(x => { x.classList.add('frisch'); funken(x, 7, 60); });
     if (L.weg.length === s.links.length) fokusFuss();
     else { const z = $(`[data-seite="${seite}"][data-id="${id}"]:not(:disabled)`, app) || $('.paar:not(:disabled)', app); if (z) z.focus({ preventScroll: true }); }
   },
@@ -448,7 +471,7 @@ const aktionen = {
   },
   'frei-neu'() { const s = schritt(); s.da = []; s.hilfe = []; s.tipp = []; s.wdh = true; L = {}; sichern(); rendern(true); },
   abschluss: abschliessen,
-  aufdecken() { L.auf = true; rendern(); fokusFuss(); },
+  aufdecken() { L.auf = true; rendern(); fokusFuss(); const a = $('.mitte > :last-child', app); a.classList.add('klappt'); a.scrollIntoView({ block: 'nearest', behavior: ruhig.matches ? 'auto' : 'smooth' }); },
   'selbst-ja': () => selbst(true), 'selbst-nein': () => selbst(false),
   direkt() {
     const l = S.lektion;
@@ -477,7 +500,7 @@ const aktionen = {
   verdecken() { verdeckt = !verdeckt; const y = window.scrollY; rendern(); window.scrollTo(0, y); $('[data-a="verdecken"]', app).focus({ preventScroll: true }); },
   zeig(b) { const h = b.parentElement; h.textContent = punkt(b.dataset.id).p.kw; h.tabIndex = -1; h.focus({ preventScroll: true }); },
   'dialog-auf': () => dialog.showModal(), 'dialog-zu': () => dialog.close(),
-  loeschen() { S = leer(); nurOffen = false; sichern(); dialog.close(); ansicht = 'start'; geh('start'); }
+  loeschen() { fensterAlt = null; S = leer(); nurOffen = false; sichern(); dialog.close(); ansicht = 'start'; geh('start'); }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
@@ -499,6 +522,8 @@ function pruefen() {
     : alle.length ? 'Das steht schon auf der Tafel.' : `„${esc(wert.trim())}“ passt noch nicht. Versuch ein anderes Stichwort oder schau dir ein Merkbild an.`;
   sichern(); rendern();
   if ($('#frei', app)) $('#frei', app).focus({ preventScroll: true }); else fokusFuss();
+  if (neu.length) neu.forEach(id => { const z = $(`.tafel [data-p="${id}"]`, app); z.classList.add('frisch'); funken($('.i', z), 10, 60); });
+  else bewege($('.eingabe', app), [0, -7, 7, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320);
 }
 document.addEventListener('input', e => {
   if (e.target.id === 'text' && S.probe) { S.probe.a[S.probe.q[S.probe.i]] = e.target.value; sichern(); }
