@@ -40,9 +40,10 @@ const KEY = 'laternenlernen-1';
 const leer = () => ({ fertig: {}, karten: {}, wissen: {}, lektion: null, offen: {}, training: null, probe: null, ergebnis: null });
 const TAGE = [0, 1, 2, 4, 7, 14];
 let speicherOk = true;
+let gespeichert = null; // zuletzt gelesener oder geschriebener Stand, zum Vergleichen mit anderen Tabs
 function laden() {
   let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY)); } catch { /* nicht lesbar: von vorn */ }
+  try { gespeichert = localStorage.getItem(KEY); d = JSON.parse(gespeichert); } catch { /* nicht lesbar: von vorn */ }
   if (!d || typeof d !== 'object') return leer();
   const neu = { ...leer(), ...d };
   for (const k of ['fertig', 'karten', 'wissen', 'offen']) if (!neu[k] || typeof neu[k] !== 'object') neu[k] = {};
@@ -56,7 +57,7 @@ function laden() {
   return neu;
 }
 function sichern() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); speicherOk = true; } catch { speicherOk = false; }
+  try { const roh = JSON.stringify(S); localStorage.setItem(KEY, roh); gespeichert = roh; speicherOk = true; } catch { speicherOk = false; }
 }
 let S = laden();
 sichern();
@@ -176,7 +177,7 @@ function naechstes() {
 function startseite() {
   const n = themen.filter(t => S.fertig[t.id]).length, w = naechstes(), f = dran().length, sitzt = zaehle(allePunkte, 'sitzt');
   const schnur = teil => `<div class="schnur"><svg class="seil" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 62 100 2"/></svg>${teil.map(t =>
-    `<a class="haengt k-${t.kapitel}" href="#thema-${t.id}" aria-label="${esc(t.name)}${S.fertig[t.id] ? ', leuchtet' : ''}">${laterne(t, S.fertig[t.id], 'pendelt')}<span>${weich(t.name)}</span></a>`).join('')}</div>`;
+    `<a class="haengt k-${t.kapitel}" href="#thema-${t.id}" aria-label="${esc(t.name)}${S.fertig[t.id] ? ', leuchtet' : ''}"><div class="pendelt">${laterne(t, S.fertig[t.id])}</div><span>${weich(t.name)}</span></a>`).join('')}</div>`;
   const text = n === 0 && !sitzt ? 'Jedes Thema ist eine Laterne, jeder Punkt ein Fenster im Dorf. Was du lernst, leuchtet.'
     : `${n === themen.length ? 'Alle Laternen leuchten.' : `${n} von ${themen.length} Laternen ${n === 1 ? 'leuchtet' : 'leuchten'}.`} ${sitzt === allePunkte.length ? 'Das ganze Dorf ist hell: Alle Punkte sitzen.' : `${sitzt} von ${allePunkte.length} Punkten ${sitzt === 1 ? 'sitzt' : 'sitzen'}.`}`;
   const haupt = w
@@ -330,7 +331,7 @@ function zeigeTeile() {
     const hier = typen.includes(jetzt), fertig = ids.every(i => erledigt(l.schritte[i]));
     return `<li><button type="button" data-a="springe" data-i="${ids[0]}" ${hier ? 'aria-current="step"' : ''}><span>${name}</span><small>${hier ? 'Hier bist du' : fertig ? 'Erledigt' : ''}</small>${icon(fertig && !hier ? 'check-line' : 'arrow-right-s-line')}</button></li>`;
   }).join('');
-  oeffne(`<h2 id="dialog-titel">${esc(t.name)}</h2><ul class="teile">${zeilen}</ul>
+  oeffne(`<h2 id="dialog-titel" tabindex="-1" autofocus>${esc(t.name)}</h2><ul class="teile">${zeilen}</ul>
     ${hatStand(t) ? `<button type="button" class="textknopf" data-a="laterne-frage" data-id="${t.id}">${icon('restart-line')}Laterne zurücksetzen</button>` : ''}
     <button type="button" class="knopf leise" data-a="dialog-zu">Schließen</button>`, 'unten');
 }
@@ -339,7 +340,7 @@ function oeffne(html, klasse = '') {
   if (dialog.open) dialog.close();
   dialog.className = klasse; dialog.innerHTML = html; dialog.showModal();
 }
-const rueckfrage = (titel, text, aktion, id = '') => oeffne(`<h2 id="dialog-titel">${titel}</h2><p>${text}</p><div class="reihe"><button type="button" class="knopf leise" data-a="dialog-zu">Behalten</button><button type="button" class="knopf gefahr" data-a="${aktion}" data-id="${id}">${aktion === 'loeschen' ? 'Löschen' : 'Zurücksetzen'}</button></div>`);
+const rueckfrage = (titel, text, aktion, id = '') => oeffne(`<h2 id="dialog-titel" tabindex="-1" autofocus>${titel}</h2><p>${text}</p><div class="reihe"><button type="button" class="knopf leise" data-a="dialog-zu">Behalten</button><button type="button" class="knopf gefahr" data-a="${aktion}" data-id="${id}">${aktion === 'loeschen' ? 'Löschen' : 'Zurücksetzen'}</button></div>`);
 let meldungUhr;
 function melde(text) {
   const m = document.getElementById('toast');
@@ -599,8 +600,28 @@ document.addEventListener('change', e => {
   const id = e.target.dataset && e.target.dataset.haken;
   if (id && S.probe) { S.probe.h[id] = e.target.checked; sichern(); }
 });
-/* In einem zweiten Tab gelernt: Stand übernehmen, statt ihn zu überschreiben */
-window.addEventListener('storage', e => { if (e.key === KEY) { S = laden(); zeige(location.hash.slice(1)); } });
+document.addEventListener('keydown', e => { if (!e.target.matches('input, textarea') || e.key === 'Tab') document.documentElement.classList.add('tastatur'); }, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('tastatur'), true);
+/* In einem anderen Tab gelernt: Stand übernehmen, statt ihn später zu überschreiben.
+   Hier wird bewusst nicht gespeichert, sonst würden sich zwei Tabs endlos gegenseitig wecken. */
+function uebernehmen() {
+  let roh = null;
+  try { roh = localStorage.getItem(KEY); } catch { return; }
+  if (roh === gespeichert) return;
+  const { lektion, training, probe } = S;
+  S = laden();
+  if (ansicht.startsWith('thema-') && lektion) {
+    // Die hier offene Lektion bleibt offen, die des anderen Tabs wartet
+    if (S.lektion && S.lektion.id !== lektion.id) S.offen[S.lektion.id] = S.lektion;
+    delete S.offen[lektion.id];
+    S.lektion = lektion;
+  } else if (ansicht === 'runde' && training) S.training = training;
+  else if (ansicht === 'probe' && probe) S.probe = probe;
+  else if (!ansicht.startsWith('thema-')) rendern();
+}
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) uebernehmen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) uebernehmen(); });
+window.addEventListener('pageshow', e => { if (e.persisted) uebernehmen(); });
 window.addEventListener('hashchange', () => { const ziel = location.hash.slice(1); if (ziel !== gezeigt) zeige(ziel); });
 zeige(location.hash.slice(1));
 })();
