@@ -14,8 +14,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="fonts.css?v=2">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <a class="sprung" href="#app" data-a="inhalt">Zum Inhalt</a>
@@ -23,16 +23,16 @@
 <nav id="nav" aria-label="Hauptmenü"></nav>
 <dialog id="dialog" aria-labelledby="dialog-titel">
   <h2 id="dialog-titel">Fortschritt löschen?</h2>
-  <p>Alle Laternen gehen aus. Karteikarten und Probearbeit beginnen von vorn. Das lässt sich nicht rückgängig machen.</p>
+  <p>Alle Laternen gehen aus und dein ganzer Lernstand ist weg. Das lässt sich nicht rückgängig machen.</p>
   <div class="reihe">
     <button type="button" class="knopf leise" data-a="dialog-zu">Behalten</button>
     <button type="button" class="knopf gefahr" data-a="loeschen">Löschen</button>
   </div>
 </dialog>
 <noscript>Diese Lernseite braucht JavaScript.</noscript>
-<script src="js/icons.js"></script>
-<script src="js/inhalt.js"></script>
-<script src="js/app.js"></script>
+<script src="js/icons.js?v=2"></script>
+<script src="js/inhalt.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

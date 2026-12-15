@@ -66,7 +66,7 @@ header .knopf{width:100%;margin-top:22px}
 .lat.an .l0{fill:#ffe69a}.lat.an .l1{fill:var(--l1)}.lat.an .l2{fill:var(--l2)}.lat.an .l3{fill:#ffc93c}.lat.an .lk{fill:#0d2640}
 .nacht .lat.an{filter:drop-shadow(0 0 12px #ffc93cb0)}
 .inhalt{padding-block:28px 32px;display:grid;gap:32px}
-.hinweis{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:#ffc93c;color:#14283b;text-decoration:none}
+.hinweis{width:100%;border:0;text-align:left;display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:#ffc93c;color:#14283b;text-decoration:none}
 .hinweis span{flex:1}.hinweis strong{display:block;font-family:Gabarito,sans-serif;font-size:1.15rem}
 .kapitelgitter{display:grid;gap:34px}
 .kapitelgitter h2,.spick h2{color:var(--k)}
@@ -78,6 +78,32 @@ header .knopf{width:100%;margin-top:22px}
 .plan{display:grid;gap:10px;justify-items:start}.plan p{max-width:65ch}
 .seite{gap:20px;justify-items:start}.seite>*{max-width:100%}.seite .gross,.seite>.klein{max-width:62ch}
 .seite>.liste{width:100%;margin-top:-10px}
+
+/* Wissensstand */
+.perlen{flex:none!important;display:flex;gap:3px}
+.perlen i{flex:none;width:10px!important;height:10px!important}
+
+.perlen i,.stand li i{width:12px;height:12px;border-radius:50%;border:2px solid light-dark(#8497a5,#7f95a8)}
+i.sitzt,.perlen .sitzt,.stand li .sitzt{background:var(--gut);border-color:var(--gut)}
+i.ueben,.perlen .ueben,.stand li .ueben{background:#ffc93c;border-color:light-dark(#a87800,#ffc93c)}
+.stand{width:100%;max-width:640px;display:grid;gap:10px}
+.gesamt{display:flex;height:18px;border-radius:9px;overflow:hidden;background:light-dark(#dfe5e2,#2b4257)}
+.gesamt i{display:block;height:100%}
+.stand ul{display:flex;flex-wrap:wrap;gap:4px 20px}.stand li{display:flex;align-items:center;gap:6px}
+.themen{width:100%;border-top:1px solid var(--linie);margin-top:-8px}
+.themen details{border-bottom:1px solid var(--linie)}
+.themen summary{display:flex;align-items:center;gap:12px;min-height:68px;list-style:none}
+.themen summary::-webkit-details-marker{display:none}
+.themen summary>span:first-child{flex:1}.themen strong{display:block;color:var(--ink);font-size:1.1rem;font-weight:650}
+.themen summary .i{transition:transform .15s}.themen [open] summary .i{transform:rotate(90deg)}
+.themen li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:40px}
+.themen li>:last-child{flex:none;display:flex;align-items:center;gap:4px;font-size:.95rem}
+.marke-sitzt{color:var(--gut);font-weight:600}.marke-ueben{font-weight:600}.marke-neu{color:var(--leise)}
+.themen .knopf{margin:10px 0 18px}
+.warnung{padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--schlecht) 12%,var(--bg))}
+.rest{width:100%;max-width:420px;padding:16px 20px;border-radius:16px;background:#0f2a47;text-align:left}
+.rest h2{font-size:1.1rem}.rest ul{margin-top:8px;display:grid;gap:6px}
+.rest li{display:flex;align-items:center;gap:10px}.rest li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#ffc93c}
 
 /* Lernbühne */
 .buehne{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;width:100%}

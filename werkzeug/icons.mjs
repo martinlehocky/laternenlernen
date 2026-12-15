@@ -5,7 +5,7 @@ const namen = `calendar-event-fill book-open-fill links-fill time-fill user-hear
 emotion-happy-fill scissors-cut-fill community-fill book-2-fill hand-heart-fill repeat-fill shopping-bag-3-fill megaphone-fill
 zzz-fill file-list-3-fill moon-fill chat-quote-fill sun-fill door-open-fill group-fill restaurant-fill restart-fill question-fill
 eye-fill boxing-fill heart-3-fill footprint-fill cake-3-fill lightbulb-fill
-home-5-line home-5-fill stack-line stack-fill quill-pen-line quill-pen-fill book-open-line
+home-5-line home-5-fill focus-3-line focus-3-fill quill-pen-line quill-pen-fill book-open-line
 arrow-left-line arrow-right-s-line close-line check-line eye-line eye-off-line lightbulb-flash-line delete-bin-line refresh-line`.split(/\s+/);
 const wurzel = process.argv[2], aus = {};
 const alle = readdirSync(wurzel, { recursive: true });

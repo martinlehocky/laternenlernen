@@ -1,6 +1,6 @@
 /* Erst das Netz, damit Änderungen sofort ankommen. Ohne Netz aus dem Speicher. */
-const NAME = 'laternenlernen-1';
-const DATEIEN = ['./', 'fonts.css', 'styles.css', 'js/icons.js', 'js/inhalt.js', 'js/app.js', 'icon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const NAME = 'laternenlernen-v2';
+const DATEIEN = ['./', 'fonts.css?v=2', 'styles.css?v=2', 'js/icons.js?v=2', 'js/inhalt.js?v=2', 'js/app.js?v=2', 'icon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('laternenlernen-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
@@ -11,6 +11,6 @@ self.addEventListener('fetch', e => {
     fetch(r).then(a => {
       if (a.ok) { const k = a.clone(); e.waitUntil(caches.open(NAME).then(c => c.put(r, k))); }
       return a;
-    }).catch(() => caches.match(r, { ignoreSearch: true }).then(a => a || (r.mode === 'navigate' ? caches.match('./') : Response.error())))
+    }).catch(() => caches.match(r).then(a => a || (r.mode === 'navigate' ? caches.match('./') : Response.error())))
   );
 });
